@@ -1196,6 +1196,56 @@
             padding: 2px 6px;
         }
 
+        .edit-banner {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.22), rgba(30, 41, 59, 0.9));
+            border: 1px solid rgba(59, 130, 246, 0.4);
+            flex-shrink: 0;
+        }
+        .edit-meta-btn,
+        .edit-cancel-btn {
+            flex: 0 0 auto;
+            font-size: 8px;
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            padding: 5px 7px;
+            border-radius: 7px;
+        }
+        .edit-meta-btn {
+            color: #93c5fd;
+            background: rgba(37, 99, 235, 0.18);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+        .edit-cancel-btn {
+            color: #fca5a5;
+            background: rgba(220, 38, 38, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+        }
+        #screen-active-exercise.edit-mode #last-stats-card { display: none; }
+        #screen-active-exercise.edit-mode #rest-pref-btn { display: none; }
+        #screen-active-exercise.edit-mode #rest-dock { display: none !important; }
+        #screen-active-exercise.edit-mode #timer { display: none; }
+
+        .help-dot {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid rgba(75, 85, 99, 0.5);
+            background: rgba(55, 65, 81, 0.6);
+            color: #93c5fd;
+            font-size: 14px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
         @media (max-width: 360px) {
             .stat-label { font-size: 8.5px; }
             .rest-dock-next { display: none; }
@@ -1227,6 +1277,7 @@
                 <p id="history-subtitle" class="text-[10px] text-gray-500 font-bold tracking-wider mt-0.5">ДНЕВНИК ТРЕНИРОВОК</p>
             </div>
             <div class="flex items-center gap-2 flex-shrink-0">
+                <button type="button" onclick="openHelpModal()" title="Как это работает" aria-label="Как это работает" class="help-dot">?</button>
                 <button type="button" onclick="showAnalytics()" title="Аналитика и рекорды" aria-label="Аналитика и рекорды"
                     class="text-base bg-gray-800/80 border border-gray-600/60 w-10 h-10 rounded-xl hover:bg-gray-700 active:scale-95 transition flex items-center justify-center">📊</button>
                 <button type="button" onclick="openDataSheet()" title="Данные и резервная копия" aria-label="Данные и резервная копия"
@@ -1297,10 +1348,19 @@
 
         <div class="flex justify-between items-start mb-4 flex-shrink-0">
             <div>
-                <div class="text-[9px] font-black tracking-widest text-gray-500 mb-0.5">ТРЕНИРОВКА</div>
+                <div class="text-[9px] font-black tracking-widest text-gray-500 mb-0.5" id="timer-caption">ТРЕНИРОВКА</div>
                 <div class="text-5xl font-mono font-black tracking-tighter text-blue-400 timer-text" id="timer">0:00</div>
             </div>
-            <button type="button" onclick="finishWorkout()" class="btn-danger px-4 py-3 rounded-xl text-xs text-white font-bold shadow-lg mt-1">ЗАВЕРШИТЬ</button>
+            <button type="button" id="finish-btn" onclick="finishWorkout()" class="btn-danger px-4 py-3 rounded-xl text-xs text-white font-bold shadow-lg mt-1">ЗАВЕРШИТЬ</button>
+        </div>
+
+        <div id="edit-banner" class="edit-banner hidden">
+            <div class="min-w-0 flex-1">
+                <div class="text-[8px] font-black tracking-widest text-blue-300">ДЕНЬ</div>
+                <div id="edit-date-label" class="text-[10px] text-gray-300 font-semibold mt-0.5 truncate">—</div>
+            </div>
+            <button type="button" class="edit-meta-btn" onclick="openEditMeta()">ДАТА</button>
+            <button type="button" class="edit-cancel-btn" onclick="cancelEditWorkout()">ОТМЕНА</button>
         </div>
 
         <div id="plan-bar" class="plan-bar hidden"></div>
@@ -1404,7 +1464,7 @@
         <div class="flex items-center justify-between mb-4 flex-shrink-0">
             <button type="button" onclick="showScreen('screen-history')" class="text-gray-400 hover:text-white pb-2 text-sm font-semibold">← Назад</button>
             <h1 class="text-lg font-bold text-gray-200">АНАЛИТИКА</h1>
-            <div class="w-12"></div>
+            <button type="button" onclick="openHelpModal()" title="Как это работает" aria-label="Как это работает" class="help-dot">?</button>
         </div>
 
         <div class="analytics-tabs">
@@ -1650,6 +1710,10 @@
         let selectOrigin = "new";
         let activeExerciseBeforeSelect = "";
         let finishing = false;
+        let editingWorkoutId = null;
+        let editingDateISO = "";
+        let editingDuration = "";
+        let editingDurationSeconds = 0;
         let audioCtx = null;
         let wakeLock = null;
 
@@ -2315,6 +2379,7 @@
         }
 
         function persistActiveSession() {
+            if (editingWorkoutId) return;
             const hasSets = currentSessionExercises.some(function (ex) { return ex.sets.length > 0; });
             if (!hasSets && !currentPlan.length) {
                 try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
@@ -3008,6 +3073,16 @@
             if (!container) return;
             container.innerHTML = "";
 
+            const addButton = document.createElement("button");
+            addButton.type = "button";
+            addButton.className = "exercise-item mb-3";
+            addButton.style.borderStyle = "dashed";
+            addButton.style.justifyContent = "center";
+            addButton.setAttribute("aria-label", "Добавить своё упражнение");
+            addButton.innerHTML = '<span class="text-sm font-bold text-blue-300">+ Своё упражнение</span>';
+            addButton.addEventListener("click", openCustomExerciseModal);
+            container.appendChild(addButton);
+
             const groups = getExerciseGroups();
             Object.keys(groups).forEach(function (groupName) {
                 const groupHeader = document.createElement("h3");
@@ -3069,15 +3144,6 @@
 
                 container.appendChild(groupContainer);
             });
-
-            const addButton = document.createElement("button");
-            addButton.type = "button";
-            addButton.className = "exercise-item mt-4";
-            addButton.style.borderStyle = "dashed";
-            addButton.style.justifyContent = "center";
-            addButton.innerHTML = '<span class="text-sm font-bold text-blue-300">+ Своё упражнение</span>';
-            addButton.addEventListener("click", openCustomExerciseModal);
-            container.appendChild(addButton);
         }
 
         function openCustomExerciseModal() {
@@ -3477,11 +3543,16 @@
         }
 
         function updateTimerDisplay() {
+            const timer = document.getElementById("timer");
+            const timerTop = document.getElementById("timer-top");
+            if (editingWorkoutId) {
+                if (timer) timer.textContent = "—";
+                if (timerTop) timerTop.textContent = "—";
+                return;
+            }
             const minutes = Math.floor(elapsedSeconds / 60);
             const seconds = elapsedSeconds % 60;
             const text = minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
-            const timer = document.getElementById("timer");
-            const timerTop = document.getElementById("timer-top");
             if (timer) timer.textContent = text;
             if (timerTop) timerTop.textContent = text;
         }
@@ -3722,9 +3793,20 @@
 
             prepareNextInputs(exData);
             updateLastStatsCard(currentExercise);
+            if (editingWorkoutId) {
+                let planItem = currentPlan.find(function (item) {
+                    return canonicalName(item.name) === canonicalName(currentExercise);
+                });
+                if (!planItem) {
+                    currentPlan.push({ name: currentExercise, targetSets: exData.sets.length });
+                } else {
+                    planItem.targetSets = Math.max(planItem.targetSets, exData.sets.length);
+                }
+            }
             renderPlanBar();
             persistActiveSession();
             updateRestNext();
+            if (editingWorkoutId) return;
             startRestTimer(getRestPref(currentExercise));
         }
 
@@ -3917,7 +3999,307 @@
            Завершение тренировки
            ============================================================ */
 
+        function recomputeAllPRs() {
+            const ordered = historyData.slice().sort(function (a, b) {
+                const da = dateFromWorkout(a);
+                const db = dateFromWorkout(b);
+                return (da ? da.getTime() : 0) - (db ? db.getTime() : 0);
+            });
+            const best = {};
+
+            ordered.forEach(function (workout) {
+                workout.exercises.forEach(function (ex) {
+                    const key = canonicalName(ex.name);
+                    if (!best[key]) best[key] = { weight: 0, oneRM: 0 };
+                    const record = best[key];
+                    const priorHad = record.weight > 0 || record.oneRM > 0;
+
+                    ex.sets.forEach(function (set) {
+                        const weight = parseNum(set.weight);
+                        const reps = parseNum(set.reps);
+                        const estimated = estimate1RM(weight, reps);
+                        const weightPR = priorHad && isFinite(weight) && weight > record.weight + 0.0001;
+                        const oneRMPR = priorHad && isFinite(reps) && reps > 1 && estimated > record.oneRM + 0.05;
+                        set.pr = weightPR || oneRMPR;
+                        set.prType = weightPR ? "weight" : (oneRMPR ? "oneRM" : "");
+                        if (isFinite(weight) && weight > record.weight) record.weight = weight;
+                        if (estimated > record.oneRM) record.oneRM = estimated;
+                    });
+                });
+            });
+        }
+
+        function updateEditBanner() {
+            const label = document.getElementById("edit-date-label");
+            if (!label) return;
+            if (!editingDateISO) {
+                label.textContent = "Дата не указана" + (editingDuration ? " · " + editingDuration : "");
+                return;
+            }
+            const date = new Date(editingDateISO + "T12:00:00");
+            const dateText = isNaN(date.getTime())
+                ? editingDateISO
+                : date.toLocaleDateString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric" });
+            label.textContent = dateText + (editingDuration ? " · " + editingDuration : "");
+        }
+
+        function startEditingWorkout(id) {
+            if (pendingSession) {
+                uiAlert("Сначала заверши или удали незавершённую тренировку.", "Есть незавершённая тренировка");
+                return;
+            }
+            const workout = historyData.find(function (w) { return w.id === id; });
+            if (!workout) return;
+
+            editingWorkoutId = workout.id;
+            editingDateISO = workout.dateISO || isoFromLegacyDate(workout.date) || todayISO();
+            editingDuration = workout.duration || "";
+            editingDurationSeconds = Number(workout.durationSeconds) || 0;
+            if (!editingDuration && editingDurationSeconds) {
+                editingDuration = Math.round(editingDurationSeconds / 60) + " мин.";
+            }
+
+            currentSessionExercises = (workout.exercises || [])
+                .filter(function (ex) { return ex.sets && ex.sets.length; })
+                .map(function (ex) {
+                    return {
+                        name: canonicalName(ex.name),
+                        sets: ex.sets.map(function (set) {
+                            return {
+                                weight: String(set.weight),
+                                reps: String(set.reps),
+                                pr: !!set.pr,
+                                prType: String(set.prType || "")
+                            };
+                        })
+                    };
+                });
+            currentPlan = currentSessionExercises.map(function (ex) {
+                return { name: ex.name, targetSets: ex.sets.length || 4 };
+            });
+            currentExercise = currentPlan.length ? currentPlan[0].name : "";
+            selectOrigin = "active";
+            activeExerciseBeforeSelect = currentExercise;
+
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+            workoutStartTime = null;
+            elapsedSeconds = 0;
+            stopRestTimer();
+            releaseWakeLock();
+
+            const screen = document.getElementById("screen-active-exercise");
+            if (screen) screen.classList.add("edit-mode");
+            const caption = document.getElementById("timer-caption");
+            if (caption) caption.textContent = "РЕДАКТИРОВАНИЕ";
+            const finish = document.getElementById("finish-btn");
+            if (finish) {
+                finish.textContent = "СОХРАНИТЬ";
+                finish.classList.remove("btn-danger");
+                finish.classList.add("btn-success");
+            }
+            const banner = document.getElementById("edit-banner");
+            if (banner) banner.classList.remove("hidden");
+
+            updateEditBanner();
+            updateTimerDisplay();
+            renderPlanBar();
+
+            if (currentExercise) {
+                goToExercise();
+            } else {
+                showScreen("screen-active-exercise");
+            }
+            haptic("medium");
+        }
+
+        function openEditMeta() {
+            if (!editingWorkoutId) return;
+            let minutes = parseInt(String(editingDuration).replace(/[^0-9]/g, ""), 10);
+            if (!minutes && editingDurationSeconds) minutes = Math.round(editingDurationSeconds / 60);
+
+            showModal({
+                title: "Дата и длительность",
+                message: "Изменения применятся после «Сохранить» на экране тренировки.",
+                body: '<label class="input-label" for="edit-date-input">Дата</label>' +
+                    '<input id="edit-date-input" type="date" value="' + esc(editingDateISO) + '" class="w-full rounded-xl p-3 text-white font-semibold">' +
+                    '<label class="input-label mt-3" for="edit-duration-input">Длительность, минут</label>' +
+                    '<input id="edit-duration-input" type="number" inputmode="numeric" min="0" max="600" value="' + (minutes || "") + '" placeholder="45" class="w-full rounded-xl p-3 text-white font-semibold">',
+                actions: [
+                    { label: "Отмена", value: null },
+                    {
+                        label: "Применить",
+                        primary: true,
+                        onClick: function (sheet) {
+                            const dateInput = sheet.querySelector("#edit-date-input");
+                            const durationInput = sheet.querySelector("#edit-duration-input");
+                            const date = dateInput ? dateInput.value : "";
+                            if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+                                showToast("Выбери корректную дату", "error");
+                                return false;
+                            }
+                            const value = parseNum(durationInput ? durationInput.value : "");
+                            if (isFinite(value) && value < 0) {
+                                showToast("Длительность не может быть отрицательной", "error");
+                                return false;
+                            }
+                            editingDateISO = date;
+                            editingDuration = isFinite(value) && value > 0 ? Math.round(value) + " мин." : "";
+                            editingDurationSeconds = isFinite(value) && value > 0 ? Math.round(value) * 60 : 0;
+                            updateEditBanner();
+                            return true;
+                        }
+                    }
+                ]
+            });
+        }
+
+        function cancelEditWorkout() {
+            if (!editingWorkoutId) return;
+            uiConfirm("Выйти без сохранения? Изменения не попадут в историю.", {
+                title: "Отменить редактирование?",
+                okLabel: "Выйти",
+                danger: true
+            }).then(function (ok) {
+                if (ok) exitEditMode();
+            });
+        }
+
+        function exitEditMode() {
+            editingWorkoutId = null;
+            editingDateISO = "";
+            editingDuration = "";
+            editingDurationSeconds = 0;
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+            workoutStartTime = null;
+            elapsedSeconds = 0;
+            stopRestTimer();
+            releaseWakeLock();
+            currentSessionExercises = [];
+            currentPlan = [];
+            currentExercise = "";
+
+            const screen = document.getElementById("screen-active-exercise");
+            if (screen) screen.classList.remove("edit-mode");
+            const caption = document.getElementById("timer-caption");
+            if (caption) caption.textContent = "ТРЕНИРОВКА";
+            const finish = document.getElementById("finish-btn");
+            if (finish) {
+                finish.textContent = "ЗАВЕРШИТЬ";
+                finish.classList.remove("btn-success");
+                finish.classList.add("btn-danger");
+            }
+            const banner = document.getElementById("edit-banner");
+            if (banner) banner.classList.add("hidden");
+            updateTimerDisplay();
+            renderPlanBar();
+            showScreen("screen-history");
+        }
+
+        function saveEditedWorkout() {
+            if (!editingWorkoutId) return;
+            const workout = historyData.find(function (w) { return w.id === editingWorkoutId; });
+            if (!workout) {
+                exitEditMode();
+                return;
+            }
+
+            const totalSets = currentSessionExercises.reduce(function (sum, ex) { return sum + ex.sets.length; }, 0);
+            if (!totalSets) {
+                uiAlert("В тренировке должен остаться хотя бы один подход. Добавь подход или нажми «Отмена».", "Пустая тренировка");
+                return;
+            }
+
+            workout.exercises = currentSessionExercises
+                .filter(function (ex) { return ex.sets.length; })
+                .map(function (ex) {
+                    return {
+                        name: canonicalName(ex.name),
+                        sets: ex.sets.map(function (set) {
+                            return { weight: set.weight, reps: set.reps };
+                        })
+                    };
+                });
+
+            if (editingDateISO && /^\d{4}-\d{2}-\d{2}$/.test(editingDateISO)) {
+                const date = new Date(editingDateISO + "T12:00:00");
+                if (!isNaN(date.getTime())) {
+                    workout.dateISO = isoDate(date);
+                    workout.date = formatFullDate(date);
+                    workout.shortDate = formatShortDate(date);
+                }
+            }
+            workout.duration = editingDuration || "";
+            workout.durationSeconds = editingDurationSeconds || 0;
+
+            recomputeAllPRs();
+            sortHistory();
+            persistHistory();
+
+            const editedId = editingWorkoutId;
+            exitEditMode();
+            renderAll();
+            showScreen("screen-history");
+            focusWorkout(editedId);
+            haptic("success");
+            showToast("Тренировка обновлена", "success", 2600);
+        }
+
+        function openWorkoutActions(id) {
+            const workout = historyData.find(function (w) { return w.id === id; });
+            if (!workout) return;
+            const sets = workout.exercises.reduce(function (sum, ex) { return sum + ex.sets.length; }, 0);
+
+            showModal({
+                title: workout.date,
+                message: workout.exercises.length + " " + plural(workout.exercises.length, "упражнение", "упражнения", "упражнений") +
+                    " · " + sets + " " + plural(sets, "подход", "подхода", "подходов"),
+                actions: [
+                    {
+                        label: "✏️ Редактировать тренировку",
+                        primary: true,
+                        onClick: function () {
+                            setTimeout(function () { startEditingWorkout(id); }, 220);
+                        }
+                    },
+                    {
+                        label: "📝 Заметка и самочувствие",
+                        onClick: function () {
+                            setTimeout(function () { editWorkoutNote(id); }, 220);
+                        }
+                    },
+                    { label: "Закрыть", value: null }
+                ]
+            });
+        }
+
+        function openHelpModal() {
+            showModal({
+                title: "Как это работает",
+                body: '<div class="space-y-3.5 text-[12px] leading-relaxed text-gray-300">' +
+                    '<div><div class="modal-label">1ПМ</div>' +
+                        '<p><b class="text-blue-300">1ПМ</b> — расчётный максимум на одно повторение. Это оценка силы по весу и количеству повторов, а не обязательный реальный подъём.</p>' +
+                        '<p class="mt-1.5 text-gray-400">Формула Эпли: вес × (1 + повторы / 30). Пример: 100 кг × 10 ≈ 133 кг 1ПМ.</p>' +
+                    '</div>' +
+                    '<div><div class="modal-label">ПРОГРЕССИЯ</div>' +
+                        '<p>«Все подходы по 10 → следующий вес 102,5 кг» значит: в прошлый раз каждый подход был не меньше 10 повторов. Приложение предлагает прибавить 2,5 кг.</p>' +
+                        '<p class="mt-1.5 text-gray-400">Если не все подходы по 10 — сначала добери 10 повторов, вес повышать не обязательно.</p>' +
+                    '</div>' +
+                    '<div><div class="modal-label">РЕДАКТИРОВАНИЕ ДНЯ</div>' +
+                        '<p>Нажми карандаш на карточке тренировки → «Редактировать тренировку». Можно исправить подходы, добавить упражнение, изменить дату и длительность.</p>' +
+                    '</div>' +
+                    '<div><div class="modal-label">СВОИ УПРАЖНЕНИЯ</div>' +
+                        '<p>На экране выбора упражнений сверху есть «+ Своё упражнение». Выбери группу мышц — упражнение сохранится в этой категории и останется после перезапуска.</p>' +
+                    '</div>' +
+                '</div>',
+                actions: [{ label: "Понятно", primary: true, value: null }]
+            });
+        }
+
         async function finishWorkout() {
+            if (editingWorkoutId) {
+                saveEditedWorkout();
+                return;
+            }
             if (finishing) return;
             if (!currentSessionExercises.length) {
                 uiAlert("Ты ещё не добавил ни одного подхода. Тренировка не сохранена.", "Пустая тренировка");
@@ -4080,7 +4462,7 @@
                     '</div>' +
                     '<div class="hist-right">' +
                         (workout.mood ? '<span class="hist-mood">' + esc(workout.mood) + '</span>' : '') +
-                        '<button type="button" class="note-btn' + (workout.note ? ' has-note' : '') + '" title="Заметка и самочувствие" aria-label="Заметка и самочувствие">✎</button>' +
+                        '<button type="button" class="note-btn' + (workout.note ? ' has-note' : '') + '" title="Редактировать тренировку" aria-label="Редактировать тренировку">✎</button>' +
                         (hasMore ? '<span class="chev">▾</span>' : '') +
                     '</div>' +
                 '</div>' +
@@ -4112,7 +4494,7 @@
 
             card.querySelector(".note-btn").addEventListener("click", function (e) {
                 e.stopPropagation();
-                editWorkoutNote(workout.id);
+                openWorkoutActions(workout.id);
             });
 
             card.addEventListener("click", function (e) {
@@ -5445,6 +5827,10 @@
                 return;
             }
             if (activeScreen === "screen-active-exercise") {
+                if (editingWorkoutId) {
+                    cancelEditWorkout();
+                    return;
+                }
                 requestAbortWorkout();
             }
         }
