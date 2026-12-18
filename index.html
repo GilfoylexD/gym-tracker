@@ -1301,7 +1301,7 @@
             margin: 2px 0 4px;
         }
         .wheel-picker.inline-wheel {
-            --wheel-h: 176px;
+            --wheel-h: 132px;
             margin: 0;
         }
         .inline-input-card {
@@ -1386,9 +1386,10 @@
         @media (max-height: 700px) {
             #timer { font-size: 2.5rem; }
             #screen-active-exercise.resting #plan-bar { display: none; }
+            #screen-active-exercise #last-stats-card { display: none; }
             .screen { padding-top: max(2.5rem, env(safe-area-inset-top, 0px)); }
             #heat-legend { display: none; }
-            .wheel-picker.inline-wheel { --wheel-h: 132px; }
+            .wheel-picker.inline-wheel { --wheel-h: 100px; }
         }
 
         @media (prefers-reduced-motion: reduce) {
