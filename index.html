@@ -1246,10 +1246,131 @@
             flex-shrink: 0;
         }
 
+        .active-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px 10px;
+            margin-bottom: 8px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.24), rgba(30, 41, 59, 0.92));
+            border: 1px solid rgba(59, 130, 246, 0.42);
+            flex-shrink: 0;
+        }
+        .active-banner-time {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-variant-numeric: tabular-nums;
+            font-weight: 900;
+            color: #93c5fd;
+        }
+        .active-banner-btn {
+            padding: 6px 9px;
+            border-radius: 8px;
+            font-size: 9px;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            flex-shrink: 0;
+        }
+        .active-banner-btn.primary {
+            background: #3b82f6;
+            color: #fff;
+        }
+        .active-banner-btn.ghost {
+            background: rgba(55, 65, 81, 0.7);
+            color: #e2e8f0;
+        }
+        .home-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            padding: 5px 8px;
+            border-radius: 8px;
+            border: 1px solid rgba(59, 130, 246, 0.28);
+            background: rgba(37, 99, 235, 0.14);
+            color: #93c5fd;
+            font-size: 9px;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            margin-bottom: 3px;
+        }
+        #screen-active-exercise.edit-mode #active-home-btn { display: none; }
+
+        .wheel-picker {
+            margin: 2px 0 4px;
+        }
+        .wheel-area {
+            position: relative;
+            display: flex;
+            gap: 10px;
+        }
+        .wheel-selection {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 44px;
+            transform: translateY(-50%);
+            border-radius: 12px;
+            background: rgba(148, 163, 184, 0.16);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .wheel-col {
+            position: relative;
+            z-index: 1;
+            flex: 1 1 0;
+            min-width: 0;
+        }
+        .wheel-viewport {
+            height: 220px;
+            overflow-y: auto;
+            padding: 88px 0;
+            box-sizing: border-box;
+            scroll-snap-type: y mandatory;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            scrollbar-width: none;
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%);
+            mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 78%, transparent 100%);
+        }
+        .wheel-viewport::-webkit-scrollbar { display: none; }
+        .wheel-item {
+            height: 44px;
+            line-height: 44px;
+            text-align: center;
+            scroll-snap-align: center;
+            color: #64748b;
+            font-size: 17px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            transition: color 0.15s ease, font-size 0.15s ease;
+        }
+        .wheel-item.active {
+            color: #f8fafc;
+            font-size: 21px;
+            font-weight: 800;
+        }
+        .wheel-unit {
+            margin-left: 3px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #64748b;
+        }
+        .wheel-item.active .wheel-unit { color: #cbd5e1; }
+        .wheel-open-btn {
+            padding: 5px 8px;
+            font-size: 8px;
+            flex-shrink: 0;
+        }
+
+        .rest-dock.alert .rest-dock-time { color: #fecaca; }
+
         @media (max-width: 360px) {
             .stat-label { font-size: 8.5px; }
             .rest-dock-next { display: none; }
         }
+
 
         @media (max-height: 700px) {
             #timer { font-size: 2.5rem; }
@@ -1287,6 +1408,8 @@
                 </button>
             </div>
         </div>
+
+        <div id="active-banner" class="active-banner hidden"></div>
 
         <div id="history-scroll" class="flex-grow overflow-y-auto min-h-0 pb-1">
             <div id="stats-row" class="grid grid-cols-3 gap-2 mb-3"></div>
@@ -1348,7 +1471,10 @@
 
         <div class="flex justify-between items-start mb-4 flex-shrink-0">
             <div>
-                <div class="text-[9px] font-black tracking-widest text-gray-500 mb-0.5" id="timer-caption">ТРЕНИРОВКА</div>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="active-home-btn" onclick="minimizeWorkout()" class="home-btn" title="Выйти в главное меню">← Домой</button>
+                    <div class="text-[9px] font-black tracking-widest text-gray-500" id="timer-caption">ТРЕНИРОВКА</div>
+                </div>
                 <div class="text-5xl font-mono font-black tracking-tighter text-blue-400 timer-text" id="timer">0:00</div>
             </div>
             <button type="button" id="finish-btn" onclick="finishWorkout()" class="btn-danger px-4 py-3 rounded-xl text-xs text-white font-bold shadow-lg mt-1">ЗАВЕРШИТЬ</button>
@@ -1430,7 +1556,10 @@
                 <button type="button" onclick="adjustWeight(2.5)" class="w-1/2 bg-gray-800 hover:bg-gray-700 border border-gray-600 text-gray-300 font-bold py-1.5 rounded-xl transition active:scale-95 text-xs">+2,5 кг</button>
             </div>
 
-            <p id="autofill-hint" class="hint-line text-[10.5px] text-gray-500 font-semibold mt-1 truncate"></p>
+            <div class="flex items-center gap-2 mt-1">
+                <p id="autofill-hint" class="hint-line text-[10.5px] text-gray-500 font-semibold truncate flex-1 min-w-0"></p>
+                <button type="button" onclick="openWheelPicker()" title="Открыть рулетку веса и повторов" aria-label="Рулетка веса и повторов" class="input-action wheel-open-btn">🎡 РУЛЕТКА</button>
+            </div>
 
             <button type="button" onclick="addSet()" class="btn-primary w-full text-white font-black py-2.5 rounded-xl transition-colors mt-2">ДОБАВИТЬ ПОДХОД</button>
         </div>
@@ -1723,6 +1852,7 @@
         let restInterval = null;
         let restHideTimer = null;
         let restVibInterval = null;
+        let restAlerted = false;
         let isResting = false;
 
         let openSwipeCard = null;
@@ -2465,6 +2595,74 @@
             if (startBtn) startBtn.addEventListener("click", resumePendingSession);
             const finishBtn = banner.querySelector("[data-resume-finish]");
             if (finishBtn) finishBtn.addEventListener("click", finishPendingSession);
+        }
+
+        function formatClock(seconds) {
+            const total = Math.max(0, Math.floor(Number(seconds) || 0));
+            const m = Math.floor(total / 60);
+            const s = total % 60;
+            return m + ":" + (s < 10 ? "0" : "") + s;
+        }
+
+        function activeWorkoutExists() {
+            return !!timerInterval || currentSessionExercises.length > 0 || currentPlan.length > 0;
+        }
+
+        function updateActiveBannerTime() {
+            const time = document.getElementById("active-banner-time");
+            if (time) time.textContent = formatClock(elapsedSeconds);
+        }
+
+        function renderActiveBanner() {
+            const banner = document.getElementById("active-banner");
+            if (!banner) return;
+            if (editingWorkoutId || !activeWorkoutExists()) {
+                banner.classList.add("hidden");
+                banner.innerHTML = "";
+                return;
+            }
+
+            const sets = currentSessionExercises.reduce(function (sum, ex) { return sum + ex.sets.length; }, 0);
+            const exercises = currentSessionExercises.length || currentPlan.length;
+            banner.innerHTML =
+                '<div class="min-w-0">' +
+                    '<div class="text-[9px] font-black tracking-widest text-blue-300">ТРЕНИРОВКА ИДЁТ</div>' +
+                    '<div class="text-[10px] text-gray-300 font-semibold mt-0.5"><span id="active-banner-time" class="active-banner-time"></span> · ' +
+                        exercises + ' упр · ' + sets + ' ' + plural(sets, "подход", "подхода", "подходов") + '</div>' +
+                '</div>' +
+                '<div class="flex gap-1">' +
+                    '<button type="button" data-active-finish class="active-banner-btn ghost">ЗАВЕРШИТЬ</button>' +
+                    '<button type="button" data-active-continue class="active-banner-btn primary">ПРОДОЛЖИТЬ</button>' +
+                '</div>';
+            banner.classList.remove("hidden");
+            updateActiveBannerTime();
+
+            const finishBtn = banner.querySelector("[data-active-finish]");
+            if (finishBtn) finishBtn.addEventListener("click", function () { finishWorkout(); });
+            const continueBtn = banner.querySelector("[data-active-continue]");
+            if (continueBtn) continueBtn.addEventListener("click", continueWorkout);
+        }
+
+        function minimizeWorkout() {
+            if (editingWorkoutId || !activeWorkoutExists()) return;
+            persistActiveSession();
+            renderActiveBanner();
+            showScreen("screen-history");
+            haptic("light");
+        }
+
+        function continueWorkout() {
+            if (!activeWorkoutExists()) return;
+            if (!currentExercise) {
+                showScreen("screen-select-exercise");
+                return;
+            }
+            showScreen("screen-active-exercise");
+            updateTimerDisplay();
+            updateLastStatsCard(currentExercise);
+            updateExerciseNotePreview();
+            renderPlanBar();
+            haptic("light");
         }
 
         function resumePendingSession() {
@@ -3475,6 +3673,16 @@
         async function startWorkout(options) {
             const opts = options || {};
 
+            if (activeWorkoutExists()) {
+                const ok = await uiConfirm("Активная тренировка ещё идёт. Начать новую? Текущая не сохранится.", {
+                    title: "Начать новую?",
+                    okLabel: "Начать",
+                    danger: true
+                });
+                if (!ok) return;
+                abortWorkout();
+            }
+
             if (pendingSession) {
                 const ok = await uiConfirm("Есть незавершённая тренировка. Начать новую? Записанные подходы будут потеряны.", {
                     title: "Начать новую?",
@@ -3555,6 +3763,7 @@
             const text = minutes + ":" + (seconds < 10 ? "0" : "") + seconds;
             if (timer) timer.textContent = text;
             if (timerTop) timerTop.textContent = text;
+            updateActiveBannerTime();
         }
 
         function goToSelect() {
@@ -3605,6 +3814,7 @@
             renderPlanBar();
             renderBackupReminder();
             renderResumeBanner();
+            renderActiveBanner();
             showScreen("screen-history");
         }
 
@@ -3741,6 +3951,118 @@
             haptic("light");
         }
 
+        function buildWheelWeightValues(current) {
+            const values = [];
+            for (let i = 0; i <= 600; i++) values.push(round2(i * 0.5));
+            const n = parseNum(current);
+            if (isFinite(n) && n >= 0 && !values.some(function (v) { return Math.abs(v - n) < 0.0001; })) {
+                values.push(round2(n));
+                values.sort(function (a, b) { return a - b; });
+            }
+            return values;
+        }
+
+        function buildWheelRepsValues(current) {
+            const values = [];
+            for (let i = 1; i <= 50; i++) values.push(i);
+            const n = parseNum(current);
+            if (isFinite(n) && n > 0 && !values.some(function (v) { return Math.abs(v - n) < 0.0001; })) {
+                values.push(round2(n));
+                values.sort(function (a, b) { return a - b; });
+            }
+            return values;
+        }
+
+        function wheelIndexFromScroll(view, values) {
+            if (!view || !values.length) return 0;
+            const index = Math.round(view.scrollTop / 44);
+            return Math.max(0, Math.min(values.length - 1, index));
+        }
+
+        function setUpWheel(viewId, values, currentValue) {
+            const view = document.getElementById(viewId);
+            if (!view) return;
+            let initial = values.findIndex(function (v) { return Math.abs(v - currentValue) < 0.0001; });
+            if (initial < 0) initial = 0;
+
+            const unit = viewId === "wheel-weight" ? " кг" : " повт.";
+            view.innerHTML = values.map(function (value) {
+                return '<div class="wheel-item"><span>' + displayNum(value) + '</span><span class="wheel-unit">' + unit + '</span></div>';
+            }).join("");
+
+            function paint(index) {
+                view.querySelectorAll(".wheel-item").forEach(function (item, i) {
+                    item.classList.toggle("active", i === index);
+                });
+            }
+
+            view.scrollTop = initial * 44;
+            paint(initial);
+            let debounce = null;
+            let lastIndex = initial;
+            view.addEventListener("scroll", function () {
+                if (debounce) clearTimeout(debounce);
+                debounce = setTimeout(function () {
+                    const index = wheelIndexFromScroll(view, values);
+                    if (index !== lastIndex) {
+                        lastIndex = index;
+                        haptic("light");
+                    }
+                    paint(index);
+                }, 60);
+            });
+        }
+
+        function openWheelPicker() {
+            const weightInput = document.getElementById("input-weight");
+            const repsInput = document.getElementById("input-reps");
+            if (!weightInput || !repsInput) return;
+
+            let currentWeight = parseNum(weightInput.value);
+            let currentReps = parseNum(repsInput.value);
+            if (!isFinite(currentWeight) || currentWeight < 0) currentWeight = 0;
+            if (!isFinite(currentReps) || currentReps <= 0) currentReps = 10;
+
+            const weights = buildWheelWeightValues(currentWeight);
+            const reps = buildWheelRepsValues(currentReps);
+            const body =
+                '<div class="wheel-picker">' +
+                    '<div class="wheel-area">' +
+                        '<div class="wheel-selection"></div>' +
+                        '<div class="wheel-col"><div id="wheel-weight" class="wheel-viewport"></div></div>' +
+                        '<div class="wheel-col"><div id="wheel-reps" class="wheel-viewport"></div></div>' +
+                    '</div>' +
+                '</div>';
+
+            showModal({
+                title: "Рулетка",
+                body: body,
+                actions: [
+                    { label: "Отмена", value: null },
+                    {
+                        label: "Готово",
+                        primary: true,
+                        onClick: function (sheet) {
+                            const weightView = sheet.querySelector("#wheel-weight");
+                            const repsView = sheet.querySelector("#wheel-reps");
+                            const weight = weights[wheelIndexFromScroll(weightView, weights)];
+                            const rep = reps[wheelIndexFromScroll(repsView, reps)];
+                            weightInput.value = inputNum(weight);
+                            repsInput.value = inputNum(rep);
+                            setAutofillHint("Рулетка: " + displayNum(weight) + " кг × " + displayNum(rep));
+                            haptic("light");
+                            return true;
+                        }
+                    }
+                ]
+            });
+
+            setTimeout(function () {
+                setUpWheel("wheel-weight", weights, currentWeight);
+                setUpWheel("wheel-reps", reps, currentReps);
+            }, 40);
+        }
+
         function addSet() {
             ensureAudio();
             const weightInput = document.getElementById("input-weight");
@@ -3874,6 +4196,7 @@
             if (!dock) return;
 
             isResting = true;
+            restAlerted = false;
             restStartTime = Date.now();
             restEndTime = restStartTime + secs * 1000;
             restTimeLeft = secs;
@@ -3885,7 +4208,7 @@
             const caption = document.getElementById("rest-caption");
             if (caption) caption.textContent = "ОТДЫХ";
             updateRestNext();
-            renderRest();
+            renderRest(restEndTime - Date.now());
             ensureAudio();
 
             restInterval = setInterval(tickRest, 250);
@@ -3894,13 +4217,11 @@
         function tickRest() {
             if (!isResting) return;
             const msLeft = restEndTime - Date.now();
-            if (msLeft <= 0) {
-                restTimeLeft = 0;
-                renderRest(0);
-                finishRest();
-                return;
-            }
             restTimeLeft = Math.ceil(msLeft / 1000);
+            if (msLeft <= 0 && !restAlerted) {
+                restAlerted = true;
+                finishRest();
+            }
             renderRest(msLeft);
         }
 
@@ -3909,27 +4230,25 @@
             const progress = document.getElementById("rest-progress");
             if (!text || !progress) return;
 
-            const remaining = msLeft === undefined ? Math.max(0, restEndTime - Date.now()) : Math.max(0, msLeft);
-            const seconds = Math.ceil(remaining / 1000);
-            const m = Math.floor(seconds / 60);
-            const s = seconds % 60;
-            text.textContent = m + ":" + (s < 10 ? "0" : "") + s;
+            const remaining = msLeft === undefined ? (restEndTime - Date.now()) : msLeft;
+            const seconds = remaining > 0 ? Math.ceil(remaining / 1000) : Math.floor(remaining / 1000);
+            const sign = seconds < 0 ? "-" : "";
+            const abs = Math.abs(seconds);
+            const m = Math.floor(abs / 60);
+            const s = abs % 60;
+            text.textContent = sign + m + ":" + (s < 10 ? "0" : "") + s;
 
             const total = Math.max(1, restEndTime - restStartTime);
-            const elapsed = Math.max(0, Math.min(total, Date.now() - restStartTime));
+            const elapsed = Math.max(0, Date.now() - restStartTime);
             progress.style.width = Math.min(100, (elapsed / total) * 100) + "%";
         }
 
         function finishRest() {
-            isResting = false;
-            if (restInterval) { clearInterval(restInterval); restInterval = null; }
-            restTimeLeft = 0;
-
             const dock = document.getElementById("rest-dock");
             const caption = document.getElementById("rest-caption");
             const progress = document.getElementById("rest-progress");
             if (dock) dock.classList.add("alert");
-            if (caption) caption.textContent = "ОТДЫХ ОКОНЧЕН";
+            if (caption) caption.textContent = "ПЕРЕДЕРЖКА";
             if (progress) progress.style.width = "100%";
 
             playRestSound();
@@ -3942,10 +4261,7 @@
                 haptic("error");
             }, 450);
 
-            if (restHideTimer) clearTimeout(restHideTimer);
-            restHideTimer = setTimeout(function () {
-                if (!isResting) stopRestTimer();
-            }, 6500);
+            if (isResting && !restInterval) restInterval = setInterval(tickRest, 250);
         }
 
         function adjustRestTime(delta) {
@@ -3956,21 +4272,25 @@
                 return;
             }
 
-            if (restHideTimer) { clearTimeout(restHideTimer); restHideTimer = null; }
             if (restVibInterval) { clearInterval(restVibInterval); restVibInterval = null; }
 
             const dock = document.getElementById("rest-dock");
             const caption = document.getElementById("rest-caption");
-            if (dock) dock.classList.remove("alert");
-            if (caption) caption.textContent = "ОТДЫХ";
-
             restEndTime += delta * 1000;
-            if (restEndTime <= Date.now()) {
-                restTimeLeft = 0;
-                renderRest(0);
-                finishRest();
+
+            if (restEndTime > Date.now()) {
+                restAlerted = false;
+                if (dock) dock.classList.remove("alert");
+                if (caption) caption.textContent = "ОТДЫХ";
+                restTimeLeft = Math.ceil((restEndTime - Date.now()) / 1000);
+                if (!restInterval) restInterval = setInterval(tickRest, 250);
+                tickRest();
             } else {
                 if (!restInterval) restInterval = setInterval(tickRest, 250);
+                if (!restAlerted) {
+                    restAlerted = true;
+                    finishRest();
+                }
                 tickRest();
             }
             haptic("light");
@@ -3981,6 +4301,7 @@
             if (restHideTimer) { clearTimeout(restHideTimer); restHideTimer = null; }
             if (restVibInterval) { clearInterval(restVibInterval); restVibInterval = null; }
             isResting = false;
+            restAlerted = false;
 
             const dock = document.getElementById("rest-dock");
             const caption = document.getElementById("rest-caption");
@@ -4044,6 +4365,10 @@
         }
 
         function startEditingWorkout(id) {
+            if (activeWorkoutExists()) {
+                uiAlert("Сначала заверши активную тренировку — сейчас идёт сессия.", "Тренировка идёт");
+                return;
+            }
             if (pendingSession) {
                 uiAlert("Сначала заверши или удали незавершённую тренировку.", "Есть незавершённая тренировка");
                 return;
@@ -4290,6 +4615,12 @@
                     '<div><div class="modal-label">СВОИ УПРАЖНЕНИЯ</div>' +
                         '<p>На экране выбора упражнений сверху есть «+ Своё упражнение». Выбери группу мышц — упражнение сохранится в этой категории и останется после перезапуска.</p>' +
                     '</div>' +
+                    '<div><div class="modal-label">РУЛЕТКА</div>' +
+                        '<p>Кнопка «🎡 РУЛЕТКА» рядом с подсказкой открывает колёса веса и повторов. Прокрути значения и нажми «Готово» — они подставятся в поля.</p>' +
+                    '</div>' +
+                    '<div><div class="modal-label">ДОМОЙ И ОТДЫХ</div>' +
+                        '<p>«← Домой» сворачивает тренировку: таймер продолжает идти, а вернуться можно по плашке «Тренировка идёт». Таймер отдыха после нуля уходит в минус и показывает передержку, пока ты его не закроешь.</p>' +
+                    '</div>' +
                 '</div>',
                 actions: [{ label: "Понятно", primary: true, value: null }]
             });
@@ -4419,6 +4750,7 @@
             renderHeatmap();
             renderHistory();
             renderBackupReminder();
+            renderActiveBanner();
         }
 
         function buildWorkoutCard(workout) {
@@ -5802,6 +6134,7 @@
             updateBackButton();
 
             if (screenId === "screen-history") {
+                renderActiveBanner();
                 setTimeout(recalcCardHeights, 30);
             }
         }
